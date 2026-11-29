@@ -14,10 +14,10 @@ module top (
 );
 
 
-    logic [2:0] funct3 = 3'b010; //initial vals need to go
+    logic [2:0] funct3;
     logic dmem_wren;
-    logic [31:0] dmem_address = 31'd0; // here
-    logic [31:0] dmem_data_in = 31'd0; // here
+    logic [31:0] dmem_address;
+    logic [31:0] dmem_data_in;
     logic [31:0] dmem_data_out;
     logic [31:0] imem_address = 31'h1000;
     logic [31:0] imem_data_out;
@@ -34,7 +34,7 @@ module top (
     logic [31:0] pre_sel_addr;
 
     logic pc_sel;
-    logic rd_sel [1:0];
+    logic [1:0] rd_sel;
     logic sel_op1;
     logic sel_op2;
     logic reg_file_wren;
@@ -42,9 +42,25 @@ module top (
     logic [4:0] rs2;
     logic [4:0] rd;
     logic [31:0] rdv;
-    logic [6:0] funct7;
 
     logic pc_wren;
+
+    logic [31:0] immed_val;
+    logic [31:0] rs1v;
+    logic [31:0] rs2v;
+    logic [3:0] alu_op;
+
+    logic [31:0] op1;
+    logic [31:0] op2;
+    logic [31:0] alu_result;
+
+    assign instruction_in = imem_data_out;
+    assign dmem_data_in = rs2v;
+    assign funct3 = instruction_out[14:12];
+    assign dmem_address = alu_result;
+    assign rs1 = instruction_out[19:15];
+    assign rs2 = instruction_out[24:20];
+    assign rd = instruction_out[11:7];
 
 
     //program counter
@@ -72,6 +88,18 @@ module top (
 
     //ALU and immediate gen output logic
     always_comb begin
+        if (sel_op1) begin
+            op1 = imem_address;
+        end
+        else begin
+            op1 = rs1v;
+        end
+        if (sel_op2) begin
+            op2 = immed_val;
+        end 
+        else begin
+            op2 = rs2v;
+        end 
     end 
 
     //rdv mux
@@ -94,7 +122,7 @@ module top (
 
     immed_gen # (
     ) ui (
-        .instruction (instruction),
+        .instruction (instruction_out),
         .immed_val (immed_val)
     );
 
@@ -115,7 +143,7 @@ module top (
 
     ) u2 (
         .clk (clk),
-        .instruction (imem_data_out),
+        .instruction (instruction_out),
         .pc_sel (pc_sel),
         .rd_sel (rd_sel),
         .sel_op1 (sel_op1),
@@ -143,6 +171,15 @@ module top (
         .red            (red), 
         .green          (green), 
         .blue           (blue)
+    );
+
+    alu #(
+
+    )ua(
+        .alu_op (alu_op),
+        .op1 (op1),
+        .op2 (op2),
+        .result (alu_result)
     );
 
     assign LED = ~led;

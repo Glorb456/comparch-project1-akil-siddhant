@@ -1,4 +1,4 @@
-module ALU(
+module alu(
     //input logic [2:0] funct3,
     //input logic [6:0] funct7,
     input logic [3:0] alu_op, // operation code for MUX

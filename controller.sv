@@ -8,7 +8,7 @@ module controller(
     output logic reg_file_wren,
     output logic dmem_wren,
     output logic pc_wren,
-    output logic alu_op
+    output logic [3:0] alu_op
 
 );
 
