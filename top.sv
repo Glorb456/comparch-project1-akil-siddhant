@@ -15,6 +15,7 @@ module top (
 
 
     logic [2:0] funct3;
+    logic [6:0] funct7;
     logic dmem_wren;
     logic [31:0] dmem_address;
     logic [31:0] dmem_data_in;
@@ -48,20 +49,21 @@ module top (
     logic [31:0] immed_val;
     logic [31:0] rs1v;
     logic [31:0] rs2v;
-    logic [3:0] alu_op;
+    logic [2:0] alu_funct3;
 
     logic [31:0] op1;
     logic [31:0] op2;
     logic [31:0] alu_result;
+    logic funct7_control;
 
     assign instruction_in = imem_data_out;
     assign dmem_data_in = rs2v;
     assign funct3 = instruction_out[14:12];
+    assign funct7 = instruction_out[31:25];
     assign dmem_address = alu_result;
     assign rs1 = instruction_out[19:15];
     assign rs2 = instruction_out[24:20];
     assign rd = instruction_out[11:7];
-
 
     //program counter
     always_ff @(negedge clk) begin //why negedge and not posedge?
@@ -151,7 +153,9 @@ module top (
         .reg_file_wren (reg_file_wren),
         .dmem_wren (dmem_wren),
         .pc_wren (pc_wren),
-        .alu_op (alu_op)
+        .alu_funct3 (alu_funct3),
+        .funct3 (funct3),
+        .funct7_control (funct7_control)
     );
 
 
@@ -176,7 +180,8 @@ module top (
     alu #(
 
     )ua(
-        .alu_op (alu_op),
+        .alu_funct3 (alu_funct3),
+        .funct7_control (funct7_control),
         .op1 (op1),
         .op2 (op2),
         .result (alu_result)

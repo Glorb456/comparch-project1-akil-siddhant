@@ -9,11 +9,12 @@ module controller(
     output logic reg_file_wren,
     output logic dmem_wren,
     output logic pc_wren,
-    output logic [2:0] alu_funct3
+    output logic [2:0] alu_funct3,
+    output logic funct7_control
 
 );
 
-logic [31:0] program_count;
+    logic [31:0] program_count;
 
     logic [6:0] opcode;
     logic [6:0] funct7;
@@ -109,7 +110,7 @@ end
 always_comb begin
 end 
 
-//computes alu_funct3
+//computes alu_funct3 and funct7 control from instruction type
 always_comb begin
 end 
 
