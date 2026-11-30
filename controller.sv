@@ -20,7 +20,7 @@ logic [31:0] program_count;
 
     assign opcode = instruction[6:0];
     assign funct3 = instruction[14:12];
-    assign funct7 = instruction[24:20];
+    assign funct7 = instruction[31:25];
 
     logic isR = 1'b0;
     logic isI = 1'b0;
@@ -107,11 +107,6 @@ always_comb begin
 end 
 
 //output logic, sets control signals
-always_comb begin
-end 
-
-
-//alu control, converts opcode and func3/7 into alu_op TODO
 always_comb begin
 end 
 
