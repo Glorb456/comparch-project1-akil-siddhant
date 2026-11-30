@@ -37,7 +37,7 @@ logic [31:0] program_count;
 //instruction step
 always_ff @(posedge clk) begin
     if (pc_wren) begin
-        program_count = program_count + 1;
+        program_count <= program_count + 1;
     end
 end 
 
