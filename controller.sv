@@ -1,6 +1,7 @@
 module controller(
     input logic clk,
     input logic [31:0] instruction,
+    input logic [2:0] funct3,
     output logic pc_sel,
     output logic [1:0] rd_sel,
     output logic sel_op1,
@@ -8,18 +9,16 @@ module controller(
     output logic reg_file_wren,
     output logic dmem_wren,
     output logic pc_wren,
-    output logic [3:0] alu_op
+    output logic [2:0] alu_funct3
 
 );
 
 logic [31:0] program_count;
 
     logic [6:0] opcode;
-    logic [2:0] funct3;
     logic [6:0] funct7;
 
     assign opcode = instruction[6:0];
-    assign funct3 = instruction[14:12];
     assign funct7 = instruction[31:25];
 
     logic isR = 1'b0;
@@ -107,6 +106,10 @@ always_comb begin
 end 
 
 //output logic, sets control signals
+always_comb begin
+end 
+
+//computes alu_funct3
 always_comb begin
 end 
 
