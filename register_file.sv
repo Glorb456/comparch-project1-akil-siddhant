@@ -10,6 +10,10 @@ module register_file(
 );
 
 logic [31:0] registers [31:0]; // 32 registers of 32 bits each
+initial begin
+    for (int i = 0; i < 32; i++)
+        registers[i] = '0;
+    end 
 
 always_ff @(posedge clk) begin
     if (reg_file_wren && rd != 5'b0) begin

@@ -15,7 +15,6 @@ module top (
 
 
     logic [2:0] funct3;
-    logic [6:0] funct7;
     logic dmem_wren;
     logic [31:0] dmem_address;
     logic [31:0] dmem_data_in;
@@ -59,7 +58,6 @@ module top (
     assign instruction_in = imem_data_out;
     assign dmem_data_in = rs2v;
     assign funct3 = instruction_out[14:12];
-    assign funct7 = instruction_out[31:25];
     assign dmem_address = alu_result;
     assign rs1 = instruction_out[19:15];
     assign rs2 = instruction_out[24:20];
