@@ -32,20 +32,44 @@ module controller(
     logic islui = 1'b0;
     logic isauipc = 1'b0;
     
+typedef enum logic [2:0] {
+        F, //fetch
+        D, //decode
+        E, //execute
+        M, //memory
+        W  //writeback
+    } state_t;
 
+state_t current_state;
+state_t next_state;
 
 //instruction step
 always_ff @(posedge clk) begin
     if (pc_wren) begin
         program_count <= program_count + 1;
     end
+
+    //state transition for every clock hit
+    if (rst) current_state <= F;
+    else current_state <= next_state;
 end 
 
-//decoder, splits instruction and classifies
+//decoder, splits instruction and classifies (needs to be fixed)
 always_comb begin
+    //reset instruction type flags
+    isR = 1'b0;
+    isI = 1'b0;
+    isload = 1'b0;
+    isstore = 1'b0;
+    isbranch = 1'b0;
+    isjalr = 1'b0;
+    isjal = 1'b0;
+    islui = 1'b0;
+    isauipc = 1'b0;
+
     case(opcode)
         //R type
-        0110011: begin
+        7'b0110011: begin
             isR = 1'b1;
         end 
 
@@ -93,6 +117,9 @@ always_comb begin
         end
     endcase 
 end 
+
+
+
 //next state logic, chooses next state based on current state and instruction
 always_comb begin
 //which instructions need which state
@@ -104,6 +131,29 @@ always_comb begin
 // Jalr: F, D, E, W
 // Lui: F, D, E, W
 // AUIPC: F, D, E, W
+    next_state = F;
+    case (current_state)
+        F: begin
+            next_state = D;
+        end
+        D: begin
+            next_state = E;
+        end
+        E: begin
+            if (isload) next_state = M;
+            else if (isstore) next_state = M;
+            else next_state = W;
+        end
+        M: begin
+            next_state = isload ? W : F;
+        end
+        W: begin
+            next_state = F;
+        end
+        default: begin
+            next_state = F;
+        end
+    endcase
 end 
 
 //output logic, sets control signals
@@ -112,6 +162,26 @@ end
 
 //computes alu_funct3 and funct7 control from instruction type
 always_comb begin
+    sel_op1 = 1'b0;
+    sel_op2 = 1'b0;
+    funct3_control = 3'b000;
+    funct7_control = 1'b0;
+
+    if (isR) begin
+        funct3_control = funct3;
+        funct7_control = funct7[5];
+    end
+    else if (isI) begin
+        sel_op2 = 1'b1;
+        funct3_control = funct3;
+    end
+    else if (isload || isstore || isjalr) begin
+        sel_op2 = 1'b1;
+    end
+    else if (isJal || isauipc) begin
+        sel_op1 = 1'b1;
+        sel_op2 = 1'b1;
+    end
 end 
 
 endmodule
