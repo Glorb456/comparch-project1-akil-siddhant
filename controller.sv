@@ -158,6 +158,23 @@ end
 
 //output logic, sets control signals
 always_comb begin
+    pc_sel = 1'b0;
+    rd_sel = 2'b00;
+    reg_file_wren = 1'b0;
+    dmem_wren = 1'b0;
+    pc_wren = 1'b0;
+
+    case (current_state)
+        M: begin
+            dmem_wren = isstore ? 1'b1 : 1'b0;
+            pc_wren = isstore ? 1'b1 : 1'b0;
+        end
+        W: begin
+            reg_file_wren = isbranch ? 1'b0 : 1'b1;
+            pc_wren = isstore ? 1'b1 : 1'b0;
+        end
+        default: ;
+    endcase
 end 
 
 //computes alu_funct3 and funct7 control from instruction type
@@ -174,6 +191,7 @@ always_comb begin
     else if (isI) begin
         sel_op2 = 1'b1;
         funct3_control = funct3;
+        funct7_control = (funct3 == 3'b101) && funct7[5];
     end
     else if (isload || isstore || isjalr) begin
         sel_op2 = 1'b1;
