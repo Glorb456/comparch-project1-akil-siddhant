@@ -22,15 +22,15 @@ module controller(
     assign opcode = instruction[6:0];
     assign funct7 = instruction[31:25];
 
-    logic isR = 1'b0;
-    logic isI = 1'b0;
-    logic isload = 1'b0;
-    logic isstore = 1'b0;
-    logic isbranch = 1'b0;
-    logic isjalr = 1'b0;
-    logic isjal = 1'b0;
-    logic islui = 1'b0;
-    logic isauipc = 1'b0;
+    logic isR;
+    logic isI;
+    logic isload;
+    logic isstore;
+    logic isbranch;
+    logic isjalr;
+    logic isjal;
+    logic islui;
+    logic isauipc;
     
 typedef enum logic [2:0] {
         F, //fetch
@@ -171,7 +171,32 @@ always_comb begin
         end
         W: begin
             reg_file_wren = isbranch ? 1'b0 : 1'b1;
-            pc_wren = isstore ? 1'b1 : 1'b0;
+            pc_wren = 1'b1;
+
+            // writing to rd
+            if (isload) begin
+                rd_sel = 2'b01; // load from memory
+            end 
+            else if (isjal || isjalr) begin
+                rd_sel = 2'b10; // write PC+4 to rd
+            end 
+            else if (islui) begin
+                rd_sel = 2'b11; // write immediate to rd
+            end 
+            else begin
+                rd_sel = 2'b00; // write ALU result to rd
+            end
+
+            // PC selection logic
+            if (isjal || isjalr) begin
+                pc_sel = 1'b1; // jump to target address
+            end 
+            else if (isbranch) begin
+                pc_sel = 1'b1; // branch to target address
+            end 
+            else begin
+                pc_sel = 1'b0; // next sequential instruction
+            end
         end
         default: ;
     endcase
@@ -181,25 +206,38 @@ end
 always_comb begin
     sel_op1 = 1'b0;
     sel_op2 = 1'b0;
-    funct3_control = 3'b000;
+    alu_funct3 = 3'b000;
     funct7_control = 1'b0;
 
     if (isR) begin
-        funct3_control = funct3;
+        alu_funct3 = funct3;
         funct7_control = funct7[5];
     end
     else if (isI) begin
         sel_op2 = 1'b1;
-        funct3_control = funct3;
+        alu_funct3 = funct3;
         funct7_control = (funct3 == 3'b101) && funct7[5];
     end
     else if (isload || isstore || isjalr) begin
         sel_op2 = 1'b1;
     end
-    else if (isJal || isauipc) begin
+    else if (isjal || isauipc) begin
         sel_op1 = 1'b1;
         sel_op2 = 1'b1;
     end
+    else if (isbranch) begin
+        case (funct3)
+            3'b000, 3'b001: begin
+                alu_funct3 = 3'b000; // BEQ, BNE
+                funct7_control = 1'b1;
+            end
+            3'b100, 3'b101: begin
+                alu_funct3 = 3'b010; // BLT, BGE
+            end
+            default: begin
+                alu_funct3 = 3'b011; // BLTU, BGEU
+            end
+        endcase
 end 
 
 endmodule
