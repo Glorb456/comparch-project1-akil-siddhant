@@ -2,6 +2,8 @@ module controller(
     input logic clk,
     input logic [31:0] instruction,
     input logic [2:0] funct3,
+    input logic branch_taken,
+    input logic rst,
     output logic pc_sel,
     output logic [1:0] rd_sel,
     output logic sel_op1,
@@ -44,11 +46,7 @@ state_t current_state;
 state_t next_state;
 
 //instruction step
-always_ff @(posedge clk) begin
-    if (pc_wren) begin
-        program_count <= program_count + 1;
-    end
-
+always_ff @(negedge clk) begin
     //state transition for every clock hit
     if (rst) current_state <= F;
     else current_state <= next_state;
@@ -145,7 +143,8 @@ always_comb begin
             else next_state = W;
         end
         M: begin
-            next_state = isload ? W : F;
+            if (isload) next_state = W;
+            else next_state = F;
         end
         W: begin
             next_state = F;
@@ -192,7 +191,7 @@ always_comb begin
                 pc_sel = 1'b1; // jump to target address
             end 
             else if (isbranch) begin
-                pc_sel = 1'b1; // branch to target address
+                pc_sel = branch_taken; // branch to target address
             end 
             else begin
                 pc_sel = 1'b0; // next sequential instruction
