@@ -14,7 +14,7 @@ module controller(
 
 );
 
-    logic [31:0] program_count;
+    // logic [31:0] program_count;
 
     logic [6:0] opcode;
     logic [6:0] funct7;
@@ -238,6 +238,7 @@ always_comb begin
                 alu_funct3 = 3'b011; // BLTU, BGEU
             end
         endcase
+    end 
 end 
 
 endmodule
