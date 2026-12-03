@@ -33,6 +33,7 @@ module controller(
     logic isjal;
     logic islui;
     logic isauipc;
+    logic taken_reg;
     
 typedef enum logic [2:0] {
         F, //fetch
@@ -50,6 +51,8 @@ always_ff @(negedge clk) begin
     //state transition for every clock hit
     if (rst) current_state <= F;
     else current_state <= next_state;
+
+    if (current_state == E) taken_reg <= branch_taken;
 end 
 
 //decoder, splits instruction and classifies (needs to be fixed)
@@ -138,6 +141,7 @@ always_comb begin
             next_state = E;
         end
         E: begin
+            // check instruction type and set next state accordingly
             if (isload) next_state = M;
             else if (isstore) next_state = M;
             else next_state = W;
@@ -174,27 +178,34 @@ always_comb begin
 
             // writing to rd
             if (isload) begin
-                rd_sel = 2'b01; // load from memory
+                // load from memory
+                rd_sel = 2'b01; 
             end 
             else if (isjal || isjalr) begin
-                rd_sel = 2'b10; // write PC+4 to rd
+                // write PC+4 to rd
+                rd_sel = 2'b10; 
             end 
             else if (islui) begin
-                rd_sel = 2'b11; // write immediate to rd
+                // write immediate to rd
+                rd_sel = 2'b11; 
             end 
             else begin
-                rd_sel = 2'b00; // write ALU result to rd
+                // write ALU result to rd
+                rd_sel = 2'b00;
             end
 
             // PC selection logic
             if (isjal || isjalr) begin
-                pc_sel = 1'b1; // jump to target address
+                // jump to target address
+                pc_sel = 1'b1; 
             end 
             else if (isbranch) begin
-                pc_sel = branch_taken; // branch to target address
+                // branch to target address
+                pc_sel = taken_reg; 
             end 
             else begin
-                pc_sel = 1'b0; // next sequential instruction
+                // next sequential instruction
+                pc_sel = 1'b0; 
             end
         end
         default: ;
@@ -225,18 +236,27 @@ always_comb begin
         sel_op2 = 1'b1;
     end
     else if (isbranch) begin
-        case (funct3)
-            3'b000, 3'b001: begin
-                alu_funct3 = 3'b000; // BEQ, BNE
-                funct7_control = 1'b1;
-            end
-            3'b100, 3'b101: begin
-                alu_funct3 = 3'b010; // BLT, BGE
-            end
-            default: begin
-                alu_funct3 = 3'b011; // BLTU, BGEU
-            end
-        endcase
+        if (current_state == W) begin
+            sel_op1 = 1'b1;
+            sel_op2 = 1'b1;
+        end
+        else begin
+            case (funct3)
+                3'b000, 3'b001: begin
+                    // BEQ, BNE
+                    alu_funct3 = 3'b000; 
+                    funct7_control = 1'b1;
+                end
+                3'b100, 3'b101: begin
+                    // BLT, BGE
+                    alu_funct3 = 3'b010; 
+                end
+                default: begin
+                    // BLTU, BGEU
+                    alu_funct3 = 3'b011;
+                end
+            endcase
+        end
     end 
 end 
 
