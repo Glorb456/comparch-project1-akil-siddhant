@@ -19,7 +19,7 @@ module top (
     logic [31:0] dmem_address;
     logic [31:0] dmem_data_in;
     logic [31:0] dmem_data_out;
-    logic [31:0] imem_address = 31'h1000;
+    logic [31:0] imem_address = 32'h1000;
     logic [31:0] imem_data_out;
 
     logic reset;
@@ -55,6 +55,10 @@ module top (
     logic [31:0] alu_result;
     logic funct7_control;
 
+    logic rst;
+    logic branch_taken;
+    
+
     assign instruction_in = imem_data_out;
     assign dmem_data_in = rs2v;
     assign funct3 = instruction_out[14:12];
@@ -62,6 +66,7 @@ module top (
     assign rs1 = instruction_out[19:15];
     assign rs2 = instruction_out[24:20];
     assign rd = instruction_out[11:7];
+    assign rst = 0;
 
     //program counter
     always_ff @(negedge clk) begin //why negedge and not posedge?
@@ -79,7 +84,7 @@ module top (
     always_comb begin
         pre_sel_addr = imem_address + 32'd4;
         if (pc_sel) begin
-            last_instruction_addr = dmem_address;
+            last_instruction_addr = dmem_address & 32'hFFFFFFFE;
         end 
         else begin
             last_instruction_addr = pre_sel_addr;
@@ -120,6 +125,63 @@ module top (
         endcase
     end 
 
+    //branch comparison mux
+    always_comb begin
+        case (funct3)
+                3'b000: begin
+                if (rs1v == rs2v) begin
+                    branch_taken = 1'b1;
+                end 
+                else begin
+                    branch_taken = 1'b0;
+                end
+            end
+            3'b001: begin
+                if (rs1v != rs2v) begin
+                    branch_taken = 1'b1;
+                end 
+                else begin
+                    branch_taken = 1'b0;
+                end
+            end 
+            3'b100: begin
+                if ($signed(rs1v) < $signed(rs2v)) begin
+                    branch_taken = 1'b1;
+                end 
+                else begin
+                    branch_taken = 1'b0;
+                end
+            end
+            3'b110: begin
+                if (rs1v < rs2v) begin
+                    branch_taken = 1'b1;
+                end 
+                else begin
+                    branch_taken = 1'b0;
+                end
+            end
+            3'b101: begin
+                if ($signed(rs1v) >= $signed(rs2v)) begin
+                    branch_taken = 1'b1;
+                end 
+                else begin
+                    branch_taken = 1'b0;
+                end
+            end
+            3'b111: begin
+                if (rs1v >= rs2v) begin
+                    branch_taken = 1'b1;
+                end 
+                else begin
+                    branch_taken = 1'b0;
+                end
+            end
+            default: begin
+                branch_taken = 1'b0;
+            end 
+        endcase
+    end 
+
     immed_gen # (
     ) ui (
         .instruction (instruction_out),
@@ -153,7 +215,9 @@ module top (
         .pc_wren (pc_wren),
         .alu_funct3 (alu_funct3),
         .funct3 (funct3),
-        .funct7_control (funct7_control)
+        .funct7_control (funct7_control),
+        .rst (rst),
+        .branch_taken (branch_taken)
     );
 
 
